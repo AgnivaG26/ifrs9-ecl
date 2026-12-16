@@ -74,6 +74,11 @@ def test_app_survives_odd_inputs():
     assert at.metric[0].value == "645"
     assert any(m.value == "\\$131.7M" for m in at.metric)      # the published total
 
+    assert at.button_group(key="example").value == "Typical borrower"
+    at.slider(key="credit_score").set_value(600).run()           # no longer the typical borrower
+    assert not at.button_group(key="example").value
+    at.button_group(key="example").set_value("Typical borrower").run()
+    assert at.slider(key="credit_score").value == 740 and at.metric[0].value == "645"
     at.slider(key="credit_score").set_value(500)
     at.slider(key="current_ltv").set_value(150.0).run()
     assert not at.exception
