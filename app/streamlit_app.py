@@ -88,6 +88,13 @@ def use_example() -> None:
         s[field] = getattr(EXAMPLES[s.example], field)
 
 
+def mark_example() -> None:
+    """Highlight an example only while every control still matches it."""
+    s = st.session_state
+    s.example = next((name for name, e in EXAMPLES.items()
+                      if all(s[f] == getattr(e, f) for f in Loan.__dataclass_fields__)), None)
+
+
 def keep_record_consistent() -> None:
     """A loan that is late today has been at least that late in the past year."""
     s = st.session_state
@@ -111,10 +118,11 @@ def loan_form() -> Loan:
     st.slider("Loan as a share of the home's value today", 20.0, 150.0, step=1.0, key="current_ltv",
               format="%.0f%%", help="Above 100%, the borrower owes more than the home is worth.")
     st.slider("Monthly debt payments as a share of income", 5.0, 65.0, step=1.0, key="dti", format="%.0f%%")
-    st.selectbox("Payments today", list(LATE), format_func=LATE.get, key="dpd_now",
-                 on_change=keep_record_consistent)
-    st.selectbox("Worst in the last 12 months", [k for k in LATE if k >= s.dpd_now],
-                 format_func=LATE.get, key="worst_dpd_12m")
+    a, b = st.columns(2, gap="small")
+    a.selectbox("Payments today", list(LATE), format_func=LATE.get, key="dpd_now",
+                on_change=keep_record_consistent)
+    b.selectbox("Worst in past year", [k for k in LATE if k >= s.dpd_now],
+                format_func=LATE.get, key="worst_dpd_12m")
     with st.expander("More details"):
         st.number_input("Amount borrowed ($)", 20_000, 2_000_000, step=5_000, key="orig_balance")
         s.balance = min(s.balance, s.orig_balance)
@@ -137,16 +145,16 @@ def loan_form() -> Loan:
 # ---------------------------------------------------------------------- results
 @st.cache_data
 def street_plan(lit: int) -> str:
-    """1,000 houses in blocks of twenty; the first `lit` of a fixed shuffle are picked out.
+    """1,000 houses in blocks of fifty; the first `lit` of a fixed shuffle are picked out.
 
     The order never changes, so raising the risk adds houses to the ones already lit."""
     order = random.Random(9).sample(range(1000), 1000)
     on, paths = set(order[:lit]), {True: [], False: []}
     for i in range(1000):
-        row, col = divmod(i, 50)
-        x, y = col * 12 + col // 10 * 9, row * 12 + row // 2 * 6
-        paths[i in on].append(f"M{x} {y + 4}l4-4 4 4v4h-8z")
-    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 632 290">'
+        row, col = divmod(i, 40)
+        x, y = col * 12 + col // 10 * 9, row * 12 + row // 5 * 8
+        paths[i in on].append(f"M{x} {y + 4.5}l4.5-4.5 4.5 4.5v4.5h-9z")
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 329">'
            f'<path fill="#fff" fill-opacity=".3" d="{"".join(paths[False])}"/>'
            f'<path fill="#ffc53d" d="{"".join(paths[True])}"/></svg>')
     return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
@@ -159,11 +167,10 @@ def answer_panel(loan: Loan, r: dict) -> None:
         count = (f"about <b>{n}</b> {'is' if n == 1 else 'are'}" if n else "<b>fewer than 1</b> is")
         line = f"Of 1,000 loans like this one, {count} expected to default within a year."
         picture = f'<img src="{street_plan(n)}" alt="1,000 houses, {n} of them highlighted">'
-        detail = f'{picture}<p class="count">{line}</p>'
     else:
-        detail = (f'<div class="split"><div class="lost" style="flex:{lost:.3f}">{lost:.0%} lost</div>'
-                  f'<div class="kept" style="flex:{1 - lost:.3f}">{1 - lost:.0%} recovered</div></div>'
-                  '<p class="count">What the bank expects to lose and recover after selling the home.</p>')
+        line = "What the bank expects to lose and recover after selling the home."
+        picture = (f'<div class="split"><div class="lost" style="flex:{lost:.3f}">{lost:.0%} lost</div>'
+                   f'<div class="kept" style="flex:{1 - lost:.3f}">{1 - lost:.0%} recovered</div></div>')
     why = {
         1: "The bank covers losses expected over the next 12 months. The loan is not 30 days late, and its "
            "risk has not risen sharply since it was granted.",
@@ -176,10 +183,15 @@ def answer_panel(loan: Loan, r: dict) -> None:
     marks = "".join(f'<li class="{"now " + ("one", "two", "three")[i] if i + 1 == stage else ""}"'
                     f'{" aria-current=true" if i + 1 == stage else ""}>{n}</li>' for i, n in enumerate(names))
     st.html(f"""<section class="plan">
-      <p class="ask">Set aside for this loan</p>
-      <p class="answer"><strong>${r["ecl"]:,.0f}</strong>
-        <span>{pct(r["ecl"] / loan.balance)} of the ${loan.balance:,.0f} still owed</span></p>
-      {detail}
+      <div class="top">
+        <div class="words">
+          <p class="ask">Set aside for this loan</p>
+          <p class="amount">${r["ecl"]:,.0f}</p>
+          <p class="share">{pct(r["ecl"] / loan.balance)} of the ${loan.balance:,.0f} still owed</p>
+          <p class="count">{line}</p>
+        </div>
+        {picture}
+      </div>
       <ol class="stages">{marks}</ol>
       <p class="why">{escape(why)}</p>
     </section>""")
@@ -217,7 +229,7 @@ def lifetime_chart(r: dict) -> None:
                       legend=alt.Legend(title=None, orient="top", labelColor=INK, symbolType="stroke", labelFontSize=14))
     base = alt.Chart(d).encode(
         x=alt.X("year:Q", title="Years from now", axis=axis(tickMinStep=1, format="d")),
-        y=alt.Y("pd:Q", title=None, axis=axis(format="~%", grid=True, gridOpacity=.5, tickCount=4)))
+        y=alt.Y("pd:Q", title=None, axis=axis(format="~%", grid=True, gridOpacity=.5, tickCount=3, labelFlush=False)))
     hover = alt.selection_point(fields=["year"], nearest=True, on="pointermove", empty=False)
     wide = base.transform_pivot("scenario", value="pd", groupby=["year"])
     rule = wide.mark_rule(color=MUTED).encode(
@@ -227,42 +239,62 @@ def lifetime_chart(r: dict) -> None:
     show((base.mark_line(strokeWidth=2).encode(color=color) + rule).properties(height=260))
 
 
+def point_gaps(r: dict) -> pd.DataFrame:
+    return r["points"].assign(name=lambda t: t.feature.map(FEATURE), diff=lambda t: t.points - t.average)
+
+
+def score_story(r: dict) -> None:
+    d = point_gaps(r)
+    top = d.loc[d["diff"].abs().idxmax()]
+    st.markdown(f"This loan scores **{r['score']}**. The average loan scores **{d.average.sum():.0f}**. "
+                f"Higher is safer, and every 20 points doubles the odds of the loan staying good.\n\n"
+                f"The biggest factor here is **{top['name'][0].lower() + top['name'][1:]}**: {abs(top['diff']):.0f} points "
+                f"{'better' if top['diff'] > 0 else 'worse'} than the average loan.")
+
+
 def points_chart(r: dict) -> None:
-    d = r["points"].assign(name=lambda t: t.feature.map(FEATURE), diff=lambda t: t.points - t.average)
-    d["effect"] = (d["diff"] >= 0).map({True: "Safer", False: "Riskier"})
-    d = d[d["diff"].abs() >= 0.5]
-    lim = max(d["diff"].abs().max() * 1.2, 5)
+    d = point_gaps(r)
+    d = d[d["diff"].abs() >= 0.5].sort_values("diff")
+    d["effect"] = (d["diff"] > 0).map({True: "Safer", False: "Riskier"})
+    d["label"] = d["diff"].map(lambda v: f"{v:+.0f}".replace("-", "\u2212"))
+    lo, hi = min(d["diff"].min(), 0), max(d["diff"].max(), 0)
+    room = (hi - lo) * 0.12                       # space for the numbers at the bar ends
     base = alt.Chart(d).encode(
         y=alt.Y("name:N", title=None, axis=axis(labelColor=INK),
-                sort=alt.EncodingSortField("diff", order="ascending")),
-        x=alt.X("diff:Q", title="Points vs the average loan",
-                axis=axis(tickCount=5, labelExpr="datum.value > 0 ? '+' + datum.label : datum.label"), scale=alt.Scale(domain=[-lim, lim])),
+                sort=list(d.name)),
+        x=alt.X("diff:Q", axis=None, scale=alt.Scale(domain=[lo - room, hi + room], nice=False)),
         tooltip=[alt.Tooltip("name", title="Factor"), alt.Tooltip("points", title="Points", format=".0f"),
                  alt.Tooltip("average", title="Average loan", format=".0f")])
-    bars = base.mark_bar(size=14, cornerRadiusEnd=4).encode(
-        color=alt.Color("effect:N", scale=alt.Scale(domain=["Safer", "Riskier"],
-                                                    range=[BLUE, RISK]),
+    bars = base.mark_bar(size=16, cornerRadiusEnd=4).encode(
+        color=alt.Color("effect:N", scale=alt.Scale(domain=["Safer", "Riskier"], range=[BLUE, RISK]),
                         legend=alt.Legend(title=None, orient="top", labelColor=INK, labelFontSize=14)))
+    text = {"color": INK, "fontSize": 14}
+    plus = base.transform_filter("datum.diff > 0").mark_text(align="left", dx=6, **text).encode(text="label:N")
+    minus = base.transform_filter("datum.diff < 0").mark_text(align="right", dx=-6, **text).encode(text="label:N")
     zero = alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=MUTED).encode(x="x:Q")
-    show((bars + zero).properties(height=alt.Step(26)))
+    show((bars + plus + minus + zero).properties(height=alt.Step(27)))
+    st.caption("Points above or below the average loan, for each factor.")
 
 
 def loan_tab() -> None:
     if "credit_score" not in st.session_state:
         st.session_state.example = "Typical borrower"
         use_example()
+    mark_example()
     left, right = st.columns([3, 2], gap="medium")
     with right, st.container(key="loan"):
+        live = st.container(key="live")
         st.segmented_control("Start from an example", list(EXAMPLES), key="example", on_change=use_example,
                              width="stretch")
         loan = loan_form()
     r = score(loan)
+    with live:
+        risk = f"{pct(r['pd12'])} default risk" if r["stage"] < 3 else "In default"
+        st.html(f'<p class="live" aria-hidden="true"><strong>${r["ecl"]:,.0f}</strong>'
+                f'<span>Stage {r["stage"]}</span><span>{risk}</span></p>')
     with left:
         answer_panel(loan, r)
         risk_tiles(r)
-        if r["stage"] == 3:
-            st.subheader("What moves the score")
-            points_chart(r)
     if r["stage"] < 3:
         left, right = st.columns(2, gap="large")
         with left:
@@ -272,8 +304,12 @@ def loan_tab() -> None:
         with right:
             st.subheader("Chance of default over time")
             lifetime_chart(r)
+    left, right = st.columns([3, 2], gap="large")
+    with left:
         st.subheader("What moves the score")
         points_chart(r)
+    with right, st.container(key="story"):
+        score_story(r)
     with st.expander("See these numbers as tables"):
         a, b = st.columns(2)
         a.dataframe(pd.DataFrame({"Scenario": list(r["ecl_by_scenario"]),
@@ -322,18 +358,20 @@ def portfolio_tab() -> None:
             align="left", dx=6, color=INK, fontSize=14).encode(text="t:N")
         show((bars + labels).properties(height=185))
         st.caption("Blue bars show the reserve if that economy were certain. The yellow bar is your weighted average.")
-        st.subheader("Where the money goes")
-        t = table("ecl_by_stage.csv", index_col=0).loc[["1", "2", "3"]]
-        rows = "".join(
-            f"<tr><td>{name}</td><td>{x.loans:,.0f}</td><td>{x.exposure_share_pct:.1f}%</td>"
-            f"<td>${x.ecl / 1e6:.1f}M</td><td>${x.coverage_pct:.2f}</td></tr>"
-            for name, x in zip(["1: performing", "2: risk has risen", "3: in default"], t.itertuples()))
-        st.html('<table class="ledger"><thead><tr><th>Stage</th><th>Loans</th><th>Share of lending</th>'
-                f"<th>Reserve</th><th>Reserve per $100 lent</th></tr></thead><tbody>{rows}</tbody></table>")
-        share2 = t.ecl["2"] / t.ecl.sum()
-        st.markdown(f"Stage 2 is only {t.exposure_share_pct['2']:.1f}% of lending but takes {share2:.0%} of the reserve. "
-                    f"In a severe recession the total rises to \\${s['stress_ecl'] / 1e6:.0f}M "
-                    f"({s['stress_uplift_pct']:+.0f}%), counting the extra loans that move into Stage 2.")
+    st.subheader("Where the money goes")
+    left, right = st.columns([3, 2], gap="large")
+    t = table("ecl_by_stage.csv", index_col=0).loc[["1", "2", "3"]]
+    rows = "".join(
+        f"<tr><td>{name}</td><td>{x.loans:,.0f}</td><td>{x.exposure_share_pct:.1f}%</td>"
+        f"<td>${x.ecl / 1e6:.1f}M</td><td>${x.coverage_pct:.2f}</td></tr>"
+        for name, x in zip(["1: performing", "2: risk has risen", "3: in default"], t.itertuples()))
+    left.html('<table class="ledger"><thead><tr><th>Stage</th><th>Loans</th><th>Share of lending</th>'
+              f"<th>Reserve</th><th>Reserve per $100 lent</th></tr></thead><tbody>{rows}</tbody></table>")
+    share2 = t.ecl["2"] / t.ecl.sum()
+    right.markdown(f"Stage 2 is only **{t.exposure_share_pct['2']:.1f}%** of lending but takes **{share2:.0%}** of the "
+                   f"reserve.\n\nIn a severe recession the total rises to **\\${s['stress_ecl'] / 1e6:.0f}M** "
+                   f"({s['stress_uplift_pct']:+.0f}%), counting the extra loans that move into Stage 2.\n\n"
+                   "This table uses the report's original weights.")
 
 
 # ------------------------------------------------------------------- validation
@@ -343,7 +381,7 @@ def two_series(d: pd.DataFrame, x_type: str, x_title: str, x_axis: alt.Axis, nam
     enc = alt.Chart(long).encode(
         x=alt.X(f"{d.columns[0]}:{x_type}", title=x_title, axis=x_axis),
         y=alt.Y("v:Q", title=None,
-                axis=axis(format="~%", grid=True, gridOpacity=.5, **({"values": [.001, .01, .1]} if log else {"tickCount": 4})),
+                axis=axis(format="~%", grid=True, gridOpacity=.5, labelFlush=False, **({"values": [.001, .01, .1]} if log else {"tickCount": 4})),
                 scale=alt.Scale(type="log", domain=[.0003, .2]) if log else alt.Scale()),
         color=alt.Color("series:N", scale=alt.Scale(domain=list(names.values()), range=[RISK, BLUE]),
                         legend=alt.Legend(title=None, orient="top", labelColor=INK, labelFontSize=14)),
@@ -391,7 +429,7 @@ def validation_tab() -> None:
 st.html(Path(__file__).with_name("style.css"))
 st.html(f"""<header class="masthead">
   <h1>How much should a bank set aside for this mortgage?</h1>
-  <p>Banks must reserve money for loans that may go bad, under an accounting rule called IFRS 9. This model works
+  <p>Banks must reserve money for loans that may go bad, under an accounting rule called IFRS&nbsp;9. This model works
   out how much, using what happened to 180,000 real US mortgages. Built by Agniva Ganguly.
   <a href="{REPO}" target="_blank" rel="noopener">See the code</a></p>
 </header>""")
@@ -402,6 +440,7 @@ with many:
     portfolio_tab()
 with trust:
     validation_tab()
-st.html("""<footer class="colophon"><p>A portfolio project, not a lending tool. Loans here are made up; the model was
-fitted on Freddie Mac's Single-Family Loan-Level Dataset and no loan records are included. Each loan is scored as of
-December 2017, and its risk when granted assumes the same economy. Scenarios are illustrative.</p></footer>""")
+st.html("""<footer class="colophon"><p>This is a portfolio project, not a lending tool. Loans you build on the first
+tab are made up. The portfolio results come from real mortgages in Freddie Mac's Single-Family Loan-Level Dataset, shown
+only as totals. Everything is scored as of December 2017, and each loan's risk when granted assumes the same economy.
+The four economies are illustrative.</p></footer>""")

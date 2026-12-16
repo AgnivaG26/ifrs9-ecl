@@ -10,11 +10,11 @@
 }
 
 /* ---------------------------------------------------------------- page */
-[data-testid="stMainBlockContainer"] { max-width: 1240px; padding: 3.25rem 2rem 3rem; }
+[data-testid="stMainBlockContainer"] { max-width: 1240px; padding: 2.6rem 2rem 3rem; }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stHeaderActionElements"] { display: none; }
 
-.masthead { margin-bottom: .75rem; }
+.masthead { margin-bottom: -.25rem; }
 .masthead h1 {
   margin: 0; padding: 0; color: var(--ink);
   font: 600 clamp(2rem, 4vw, 2.9rem)/1.05 var(--heading); letter-spacing: -.01em; text-wrap: balance;
@@ -32,31 +32,39 @@ h3 { font-size: 1.45rem !important; padding: 1rem 0 .25rem !important; letter-sp
 [data-testid="stTab"][aria-selected="true"] p { font-weight: 600; }
 
 /* ------------------------------------------------------ the answer panel */
-.plan { background: var(--blueprint); color: #fff; border-radius: 4px; padding: 1.6rem 1.75rem 1.75rem; }
-.plan .ask { margin: 0; font-size: 1.05rem; font-weight: 500; }
-.plan .answer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; margin: .1rem 0 1rem; }
-.plan .answer strong { font: 600 clamp(3.4rem, 7vw, 5rem)/1 var(--heading); letter-spacing: -.02em; }
-.plan .answer span { font-size: 1.1rem; }
-.plan img { display: block; width: 100%; height: auto; }
-.plan .count { margin: .75rem 0 1.25rem; font-size: 1.05rem; line-height: 1.4; }
+.plan { background: var(--blueprint); color: #fff; border-radius: 4px; padding: 1.4rem 1.6rem 1.5rem; }
+.plan p { margin: 0; }
+.plan .top { display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, 1.4fr); gap: 1.75rem; margin-bottom: 1.25rem; }
+.plan .words { display: flex; flex-direction: column; }
+.plan .ask { font-size: 1.05rem; font-weight: 500; }
+.plan .amount { font: 600 clamp(3.2rem, 6vw, 4.6rem)/1.08 var(--heading); letter-spacing: -.02em; white-space: nowrap; }
+.plan .share { line-height: 1.4; }
+.plan .count { margin-top: auto; padding-top: 1rem; font-size: 1.05rem; line-height: 1.4; }
 .plan .count b { color: var(--lit); font-weight: 600; }
+.plan img { display: block; width: 100%; height: auto; align-self: center; }
 
-.split { display: flex; gap: 3px; height: 3.25rem; margin-bottom: .75rem; }
-.split div { display: flex; align-items: center; padding: 0 .85rem; min-width: 0; overflow: hidden;
-  font-weight: 600; white-space: nowrap; border-radius: 2px; }
+.split { display: flex; flex-direction: column-reverse; gap: 3px; min-height: 13rem; }
+.split div { display: flex; align-items: flex-end; padding: .6rem .85rem; min-height: 0; overflow: hidden;
+  font-size: 1.15rem; font-weight: 600; white-space: nowrap; border-radius: 2px; }
 .split .lost { background: var(--lit); color: var(--ink); }
 .split .kept { background: rgb(255 255 255 / .22); }
 
 .plan .stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin: 0; padding: 0; list-style: none; }
 .plan .stages li { margin: 0; padding: .5rem .75rem; border-radius: 2px; background: rgb(255 255 255 / .12);
-  color: rgb(255 255 255 / .82); font-size: .95rem; line-height: 1.25; }
+  color: rgb(255 255 255 / .94); font-size: .95rem; line-height: 1.25; }
 .plan .stages li.now { background: #fff; color: var(--ink); font-weight: 600; }
 .plan .stages li.now.two { background: var(--lit); }
 .plan .stages li.now.three { background: #ffb199; }
-.plan .why { margin: .85rem 0 0; max-width: 62ch; line-height: 1.5; }
+.plan .why { margin-top: .8rem; max-width: 66ch; line-height: 1.45; }
+
+/* a running answer above the sliders: phones only, where the panel scrolls out of view */
+[data-testid="stLayoutWrapper"]:has(> .st-key-live) { display: none; }
+.live { display: flex; align-items: baseline; gap: .9rem; margin: 0; color: #fff; font-size: 1rem; line-height: 1.2; }
+.live strong { font: 600 1.7rem/1.1 var(--heading); }
 
 /* ------------------------------------------------------------ the controls */
-.st-key-loan, .st-key-economies { background: var(--wash); border-radius: 4px; padding: 1.35rem 1.5rem 1.5rem; }
+.st-key-loan, .st-key-economies { background: var(--wash); border-radius: 4px;
+  --side: 1.5rem; --head: 1.35rem; padding: var(--head) var(--side) 1.4rem; }
 .st-key-loan h3, .st-key-economies h3 { padding-top: 0 !important; }
 .st-key-loan [data-testid="stExpander"] details,
 .st-key-loan [data-testid="stSelectbox"] > div, .st-key-loan [data-testid="stNumberInputContainer"] { background: #fff; border-radius: 4px; }
@@ -71,7 +79,12 @@ h3 { font-size: 1.45rem !important; padding: 1rem 0 .25rem !important; letter-sp
 .st-key-loan [role="radiogroup"] button[aria-checked="true"]:hover { background: var(--ink); border-color: var(--ink) !important; color: #fff; }
 [data-testid="stWidgetLabel"] p { font-size: .98rem; font-weight: 500; }
 
+/* keep the ends of each slider visible; Streamlit only shows them on hover */
+[data-testid="stSliderTickBar"] { opacity: 1 !important; }
+[data-testid="stSliderTickBar"] p { color: var(--muted); font-size: .85rem; }
+
 /* ---------------------------------------------------------------- figures */
+.st-key-story { max-width: 44ch; padding-top: 3.6rem; }
 [data-testid="stCaptionContainer"] { opacity: 1 !important; color: var(--muted) !important; }
 [data-testid="stCaptionContainer"] p { color: inherit; }
 /* keep the three figures side by side on a phone */
@@ -91,17 +104,38 @@ h3 { font-size: 1.45rem !important; padding: 1rem 0 .25rem !important; letter-sp
 .colophon { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
 .colophon p { max-width: 100ch; margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.5; }
 
+/* tablets and phones: one column, with the running answer pinned above the sliders */
+@media (max-width: 1000px) {
+  [data-testid="stMainBlockContainer"] { padding-top: 4.1rem; }
+  [data-testid="stHeader"] { background: #fff; }
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] :is(.st-key-loan, .st-key-economies, .st-key-story)) { flex-wrap: wrap; }
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] :is(.st-key-loan, .st-key-economies, .st-key-story)) > [data-testid="stColumn"] { flex: 1 1 100%; min-width: 100%; }
+  [data-testid="stLayoutWrapper"]:has(> .st-key-live) { display: block; position: sticky; top: 3.7rem; z-index: 5;
+    margin: calc(-1 * var(--head)) calc(-1 * var(--side)) 0; width: auto !important; max-width: none !important; align-self: stretch; }
+  .st-key-live { width: 100% !important; max-width: none !important; padding: .6rem var(--side); background: var(--blueprint); border-radius: 4px 4px 0 0; }
+  .st-key-story { max-width: 66ch; padding-top: 0; }
+}
+
 @media (max-width: 640px) {
-  [data-testid="stMainBlockContainer"] { padding: 3rem 1rem 2rem; }
+  [data-testid="stMainBlockContainer"] { padding: 4.1rem 1rem 2rem; }
   [role="tablist"] { gap: .8rem !important; }
   [data-testid="stTab"] p { font-size: .9rem; }
-  .st-key-loan, .st-key-economies { padding: 1.1rem 1.1rem 1.25rem; }
+  .st-key-loan, .st-key-economies { --side: 1.1rem; --head: 1.1rem; }
   .st-key-figures [data-testid="stMetricValue"] p { font-size: 1.7rem; }
   .st-key-figures [data-testid="stMetricLabel"] { min-height: 2.25rem; align-items: flex-start; }
   .st-key-figures [data-testid="stMetricLabel"] p { font-size: .85rem; line-height: 1.25; }
   .st-key-figures [data-testid="stTooltipIcon"] { display: none; }
-  .plan { padding: 1.25rem 1.1rem 1.35rem; }
+  .plan { padding: 1.2rem 1.1rem 1.3rem; }
+  .plan .top { grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1.1rem; }
+  .plan .count { padding-top: .75rem; }
+  .split { min-height: 0; flex-direction: row; }
+  .split div { align-items: center; padding: .9rem .75rem; font-size: 1rem; }
   .plan .stages li { padding: .45rem .5rem; font-size: .85rem; }
   .ledger { font-size: .88rem; }
   .ledger th { font-size: .82rem; }
+}
+
+@media (max-width: 380px) {
+  [role="tablist"] { gap: .6rem !important; }
+  [data-testid="stTab"] p { font-size: .8rem; }
 }
