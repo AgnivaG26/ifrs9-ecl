@@ -1,10 +1,38 @@
+[server]
+enableStaticServing = true
+
 [theme]
 base = "light"
-primaryColor = "#1757ac"
+primaryColor = "#1f56a8"
 backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f4f6f8"
-textColor = "#191919"
-baseRadius = "6px"
+secondaryBackgroundColor = "#eaf0f9"
+textColor = "#10233f"
+linkColor = "#1f56a8"
+borderColor = "#c6d3e6"
+baseRadius = "4px"
+font = "Barlow, sans-serif"
+headingFont = "'Barlow Semi Condensed', Barlow, sans-serif"
+baseFontSize = 17
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/barlow-400.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/barlow-500.woff2"
+weight = 500
+
+[[theme.fontFaces]]
+family = "Barlow"
+url = "app/static/barlow-600.woff2"
+weight = 600
+
+[[theme.fontFaces]]
+family = "Barlow Semi Condensed"
+url = "app/static/barlow-semi-condensed-600.woff2"
+weight = 600
 
 [client]
 toolbarMode = "minimal"
