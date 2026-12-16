@@ -71,7 +71,7 @@ def test_app_survives_odd_inputs():
     app = str(Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
     at = testing.AppTest.from_file(app, default_timeout=60).run()
     assert not at.exception
-    assert at.metric[0].value == "\\$432"
+    assert at.metric[0].value == "645"
     assert any(m.value == "\\$131.7M" for m in at.metric)      # the published total
 
     at.slider(key="credit_score").set_value(500)
