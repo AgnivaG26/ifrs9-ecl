@@ -28,6 +28,17 @@ The model documentation ([docs/MODEL_DOCUMENTATION.md](docs/MODEL_DOCUMENTATION.
 
 ![Lifetime PD backtest](outputs/figures/lifetime_pd_backtest.png)
 
+## Try the demo
+
+`app/` holds a small Streamlit app that scores a made-up mortgage with the fitted model, shows the reserve it needs under each scenario, and reports where the model falls short. It rebuilds the model from the coefficient tables in `outputs/`, so it needs no Freddie Mac data.
+
+```bash
+pip install -r app/requirements.txt
+streamlit run app/streamlit_app.py
+```
+
+`tests/test_demo.py` checks that the app matches `src/ecl/engine.py` and the published ECL.
+
 ## Run it
 
 1. Register (free) at Freddie Mac Clarity and download `sample_2005.zip` … `sample_2016.zip` into `data/real/raw/`. Zips are extracted automatically.
@@ -73,6 +84,7 @@ FRED unemployment, house prices, mortgage rates ─────┤
 | `src/ecl/lifetime.py` | Competing-risk hazard data and models |
 | `src/ecl/lgd.py` | Realised LGD and the LGD model |
 | `src/ecl/engine.py` | Scenarios, EAD, staging, ECL |
+| `app/` | The demo app |
 | `scripts/run_pd.py`, `scripts/run_ecl.py` | The two stages; write tables to `outputs/` and charts to `outputs/figures/` |
 
 ## Notes
