@@ -2,6 +2,8 @@
 
 An end-to-end IFRS 9 impairment model of the kind bank credit-risk teams build and validate: a **12-month PD scorecard**, a **point-in-time macro layer**, **lifetime PD** from competing-risk hazards, **LGD** from actual liquidation losses, amortising **EAD**, **staging**, **probability-weighted ECL** across four scenarios, a **severe stress test**, and a full **validation pack** (discrimination, calibration, stability, out-of-time backtest).
 
+**Live demo: [ifrs9-ecl.streamlit.app](https://ifrs9-ecl.streamlit.app/)**
+
 Data: Freddie Mac's Single-Family Loan-Level Dataset (sample files, vintages 2005–2016, performance to June 2026; a random 30% of loans, about 180,000 loans and 13 million loan-months) and FRED macro series. Raw Freddie Mac files and fitted model files are excluded from this repository under Freddie Mac's terms, which allow research results to be published for noncommercial purposes provided they cannot be used to recreate any part of the dataset. Everything in `outputs/` is an aggregate result (grade-, band- or portfolio-level); no loan-level records are published.
 
 ![PD vs observed default rate by quarter](outputs/figures/pd_vs_observed_by_quarter.png)
@@ -30,7 +32,9 @@ The model documentation ([docs/MODEL_DOCUMENTATION.md](docs/MODEL_DOCUMENTATION.
 
 ## Try the demo
 
-`app/` holds a small Streamlit app that scores a made-up mortgage with the fitted model, shows the reserve it needs under each scenario, and reports where the model falls short. It rebuilds the model from the coefficient tables in `outputs/`, so it needs no Freddie Mac data.
+Open [ifrs9-ecl.streamlit.app](https://ifrs9-ecl.streamlit.app/). It can take a minute to wake up if nobody has used it recently.
+
+`app/` holds its code: a small Streamlit app that scores a made-up mortgage with the fitted model, shows the reserve it needs under each scenario, and reports where the model falls short. It rebuilds the model from the coefficient tables in `outputs/`, so it needs no Freddie Mac data. To run it yourself:
 
 ```bash
 pip install -r app/requirements.txt
